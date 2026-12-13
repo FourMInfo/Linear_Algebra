@@ -405,7 +405,7 @@ julia> point_side_of_line(p, q, x)
 -1.7888543819998317
 
 # Point on same side as normal direction
-julia> x = Point(4, 1)
+julia> x = Point(4, 2)
 julia> point_side_of_line(p, q, x)
 0.8944271909999159
 ```

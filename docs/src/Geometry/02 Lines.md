@@ -76,29 +76,21 @@ $$t = i/9, \quad i = 0, \ldots, 9$$
 
 Equally spaced parameter values correspond to equally spaced points.
 
-**Example:** Compute ten points on the line defined by the points $\mathbf{p} = \lbrack 1, 2 \rbrack^T$ and $\mathbf{q} = \lbrack 6, 4 \rbrack^T$:
+**Example:** Compute ten points on the line defined by the points $\mathbf{p} = \lbrack 2, 2 \rbrack^T$ and $\mathbf{q} = \lbrack 6, 4 \rbrack^T$:
 
 See [`plot_param_line`](@ref) for the implementation.
 
-```julia
+```@example param_line
+using Linear_Algebra
 p = Point(2, 2)
 q = Point(6, 4)
-plot_param_line(p, q, 10)
-# Output:
-# 10-element Vector{Point}:
-#  [2.4, 2.2]
-#  [2.8, 2.4]
-#  [3.2, 2.6]
-#  [3.6, 2.8]
-#  [4.0, 3.0]
-#  [4.4, 3.2]
-#  [4.8, 3.4]
-#  [5.2, 3.6]
-#  [5.6, 3.8]
-#  [6.0, 4.0]
+res = plot_param_line(p, q, 10)
+res.points
 ```
 
-![Points on a parametric line](assets/image-35.png)
+```@example param_line
+res.plot
+```
 
 ## Implicit Form
 

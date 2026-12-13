@@ -5,11 +5,6 @@ ENV["GKSwstype"] = "100"  # Set GKS to use headless mode
 
 using Linear_Algebra
 
-# Ensure plots directory exists for plotting tests
-if !isdir("plots")
-    mkdir("plots")
-end
-
 @testset "linear_algebra_geometry.jl Tests" begin
     
     @testset "Basic Point and Vector Operations" begin
@@ -28,8 +23,13 @@ end
         p = Point2f(0.0, 0.0)
         q = Point2f(4.0, 0.0)
         r = Point2f(1.0, 0.0)
-        t = barycentric_coord(p, q, r)
-        @test t ≈ 1.0/3.0
+        @test barycentric_coord(p, q, r) ≈ 0.25
+        # It undoes center_of_gravity: inside the segment, at its ends, and beyond both of them
+        p = Point(2, 2)
+        q = Point(6, 4)
+        for t in (-1.5, 0.0, 0.5, 1.0, 2.0)
+            @test barycentric_coord(p, q, center_of_gravity(p, q, t)) ≈ t atol=1e-6
+        end
         
         # Test vector_angle_cos
         v1 = [1.0, 0.0]
@@ -82,54 +82,46 @@ end
             p = Point2f(0.0, 0.0)
             q = Point2f(2.0, 2.0)
             
-            # Test 3 points on line
+            # 3 points: both ends and the midpoint
             points = calculate_param_line(p, q, 3)
-            @test length(points) == 3
-            @test points[1] ≈ Point2f(2.0/3.0, 2.0/3.0)  # t=1/3
-            @test points[2] ≈ Point2f(4.0/3.0, 4.0/3.0)  # t=2/3
-            @test points[3] ≈ Point2f(2.0, 2.0)          # t=1 (endpoint)
-            
-            # Test single point
-            single_point = calculate_param_line(p, q, 1)
-            @test length(single_point) == 1
-            @test single_point[1] ≈ Point2f(2.0, 2.0)  # t=1
-            
+            @test points ≈ [p, Point2f(1.0, 1.0), q]
+
+            # 2 points: just the ends; fewer cannot include both
+            @test calculate_param_line(p, q, 2) ≈ [p, q]
+            @test_throws ArgumentError calculate_param_line(p, q, 1)
+
+            # The example in the docs: t = i/9, i = 0, ..., 9
+            p = Point(2, 2)
+            q = Point(6, 4)
+            @test calculate_param_line(p, q, 10) ≈ [Point2f(2 + 4i/9, 2 + 2i/9) for i in 0:9]
+
             # Test return type
             @test isa(points, Vector)
             @test all(point -> isa(point, Point2f), points)
         end
     end
     
-    # INTEGRATION TESTS - These test computation + plotting together with safe fallbacks
-    @testset "Integrated Plotting Functions (Computation + Visualization)" begin
-        @testset "plot_param_line integration" begin
-            p = Point2f(0.0, 0.0)
-            q = Point2f(1.0, 1.0)
-            
-            # Test that function runs and returns correct computational results
-            # even if plotting fails in CI environments
-            try
-                points = plot_param_line(p, q, 3)
-                # Mathematical correctness is still tested even if plotting fails
-                @test length(points) == 3
-                @test isa(points[1], Point2f)
-                @test isa(points[end], Point2f)
-                # Test that points lie on the expected line
-                @test points[1] ≈ Point2f(1.0/3.0, 1.0/3.0) atol=1e-10
-                @test points[2] ≈ Point2f(2.0/3.0, 2.0/3.0) atol=1e-10
-                @test points[3] ≈ Point2f(1.0, 1.0) atol=1e-10
-            catch e
-                # Only catch plotting-related errors, not computational errors
-                if contains(string(e), "display") || contains(string(e), "GKS") || isa(e, ArgumentError)
-                    @test hasmethod(plot_param_line, (Point2f, Point2f, Int64))
-                else
-                    # Re-throw computational errors - these should fail the test
-                    rethrow(e)
-                end
-            end
+    # No try/catch around the plotting calls: the headless setup above makes them work
+    # everywhere, so an error is a defect and has to fail the suite.
+    @testset "plot_param_line" begin
+        p = Point(2, 2)
+        q = Point(6, 4)
+        res = plot_param_line(p, q, 10)
+        @test res.points == calculate_param_line(p, q, 10)
+        @test res.plot isa Plots.Plot
+        # One line and one set of markers, both through exactly those points
+        @test length(res.plot.series_list) == 2
+        for s in res.plot.series_list
+            @test s[:x] ≈ first.(res.points)
+            @test s[:y] ≈ last.(res.points)
         end
+        # Each call starts its own plot
+        again = plot_param_line(p, q, 3)
+        @test again.plot !== res.plot
+        @test length(again.plot.series_list) == 2
+        @test length(res.plot.series_list) == 2
     end
-    
+
     @testset "Line Geometry Functions" begin
         # Test parametric_to_implicit_line
         p = Point2f(0.0, 0.0)

@@ -3,8 +3,16 @@ using Reexport
 @reexport using GeometryBasics, Plots, LinearAlgebra, RationalRoots, Symbolics
 @reexport using LaTeXStrings
 
-# GR backend is set explicitly in plotting functions
-# For CI headless mode: set ENV["GKSwstype"] = "100" in test/runtests.jl BEFORE loading this module
+# Backend selection must run at load time, not at precompile time, hence __init__.
+# Non-interactive processes (CI, docs builds) count as headless too.
+function __init__()
+    if haskey(ENV, "CI") || get(ENV, "GKSwstype", "") == "100" || !isinteractive()
+        ENV["GKSwstype"] = "100"  # Force GKS headless mode
+        gr(show=false)            # Disable plot display
+    else
+        gr()
+    end
+end
 
 # Exports...
 # Pure computational functions (no plotting dependencies)

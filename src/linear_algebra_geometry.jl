@@ -19,43 +19,37 @@ function center_of_gravity(p::Point, q::Point, t)
 end
 
 """
-    barycentric_coord(p::Point, q::Point, r::Point) -> t::Float64
-Calculate the barycentric co-ordinate or parater of points p and q with center of gravity point r
+    barycentric_coord(p::Point, q::Point, r::Point) -> t
+Barycentric coordinate (parameter) `t` of the point `r` on the line through `p` and `q`, so that
+`r = p + t(q - p)`. It is 0 at `p`, 1 at `q`, and negative on the side of `p` away from `q`
 """
 function barycentric_coord(p::Point, q::Point, r::Point)
-    t = norm(r - p) / norm(q - r)
+    v = q - p
+    # The dot product, unlike a quotient of lengths, keeps the sign of t
+    t = dot(r - p, v) / dot(v, v)
 end
 
 """
-    calculate_param_line(p::Point, q::Point, n::Int64) → [Point]
-Creates `n` points on a line defined by `p` and `q`, using the parametric equation of a line.
+    calculate_param_line(p::Point, q::Point, n::Int64) -> Vector{Point2f}
+`n` equally spaced points on the line segment from `p` to `q`, both included, using the parametric
+equation of a line. `n` must be at least 2.
 Pure computational function - no plotting dependencies.
 """
 function calculate_param_line(p::Point, q::Point, n::Int64)
-    Ps = Point[]
-    for i = 1:n
-        t = i / n
-        r = center_of_gravity(p, q, t)
-        push!(Ps, r)
-    end
-    Ps
+    n >= 2 || throw(ArgumentError("n must be at least 2 to include both p and q, got $n"))
+    return [center_of_gravity(p, q, t) for t in range(0, 1, length=n)]
 end
 
 """
-    plot_param_line(p::Point, q::Point, n::Int64) → [Point]
-Creates `n` points on a line defined by `p` and `q`, using the parametric equation of a line, then plot
+    plot_param_line(p::Point, q::Point, n::Int64) -> (; points, plot)
+Calculate `n` equally spaced points from `p` to `q` with [`calculate_param_line`](@ref) and plot
+them on their line. `points` holds the points, `plot` the plot
 """
 function plot_param_line(p::Point, q::Point, n::Int64)
-    # Use computational function for calculations
-    Ps = calculate_param_line(p, q, n)
-    
-    # Add plotting functionality
-    for point in Ps
-        s = scatter!(point, legend=false)
-    end
-    s = plot!(Ps, legend=false)
-    display(s)
-    Ps
+    points = calculate_param_line(p, q, n)
+    plt = plot(points, legend=false)
+    scatter!(plt, points)
+    return (; points, plot = plt)
 end
 
 """
