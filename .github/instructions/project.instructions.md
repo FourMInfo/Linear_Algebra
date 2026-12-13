@@ -27,8 +27,9 @@ learning that holds for every study repo goes into those hub templates, not into
   `Symbolics`, `LaTeXStrings` — the core API only. LAlatex and BlockArrays are deliberately
   **not** reexported; they live in the notebooks environment (see Notebooks below).
 - The module also reexports the `@variables` macro (`eval(:(export @variables))`).
-- **Headless plotting**: tests set `GKSwstype` before loading; the module does no GR
-  configuration of its own.
+- **Headless plotting**: the module's `__init__` selects GR at load time, in headless mode when
+  `CI` is set, `GKSwstype` is `100`, or the process is not interactive. Plotting functions
+  return their plot; they never choose a backend, display or save.
 
 ## Subject-Specific Conventions
 
@@ -64,7 +65,7 @@ center_of_gravity(p::Point, q::Point, t) -> Point
 vector_angle_cos(p::Vector, q::Vector) -> Float64
 orthproj(v::Vector, w::Vector) -> Vector
 calculate_param_line(p::Point, q::Point, n::Int64) -> Vector{Point2f}
-plot_param_line(p::Point, q::Point, n::Int64) -> Vector{Point2f}
+plot_param_line(p::Point, q::Point, n::Int64) -> (; points, plot)
 
 rotation_matrix(d::Number) -> Matrix      # degrees
 rotation_matrix_ns(θ::Number) -> Matrix   # radians

@@ -324,16 +324,20 @@ The barycentric coordinate $t$ is also called a _parameter_. This parameter is d
 
 $$t=\frac{\lVert\mathbf{r}-\mathbf{p}\rVert}{\lVert\mathbf{q}-\mathbf{p}\rVert}$$
 
+with a minus sign when $\mathbf{r}$ and $\mathbf{q}$ lie on opposite sides of $\mathbf{p}$.
+
 See [`center_of_gravity`](@ref) and [`barycentric_coord`](@ref) for the implementations.
 
 ```julia
 julia> p = Point(2, 2)
 julia> q = Point(6, 4)
-julia> r = center_of_gravity(p, q, 2.0)
-Point2{Float64}(10.0, 6.0)
+julia> r = center_of_gravity(p, q, 0.25)
+2-element Point{2, Float32} with indices SOneTo(2):
+ 3.0
+ 2.5
 
 julia> barycentric_coord(p, q, r)
-2.0
+0.25f0
 ```
 
 ### Barycentric Combinations with Three Points
